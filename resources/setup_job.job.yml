@@ -1,0 +1,73 @@
+# One-time setup job: tables → ingest PDFs → create vector index → log RAG model → serving endpoint.
+# Run once after deploying the bundle (see README).
+resources:
+  jobs:
+    rag_chatbot_setup:
+      name: rag-chatbot-setup
+      queue:
+        enabled: true
+      environments:
+        - environment_key: rag_py
+          spec:
+            dependencies:
+              - databricks-vectorsearch
+              - databricks-sdk
+              - mlflow
+      tasks:
+        - task_key: create_tables
+          notebook_task:
+            notebook_path: ../src/notebooks/01_create_tables.ipynb
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+
+        - task_key: ingest_pdfs
+          depends_on:
+            - task_key: create_tables
+          notebook_task:
+            notebook_path: ../src/notebooks/02_incremental_pdf_ingestion.ipynb
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              volume_path: ${var.volume_path}
+
+        - task_key: create_vector_index
+          depends_on:
+            - task_key: ingest_pdfs
+          notebook_task:
+            notebook_path: ../src/notebooks/03_create_vector_index.ipynb
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              vector_search_endpoint_name: ${var.vector_search_endpoint_name}
+              embedding_endpoint: ${var.embedding_endpoint}
+
+        - task_key: log_model
+          depends_on:
+            - task_key: create_vector_index
+          notebook_task:
+            notebook_path: ../src/notebooks/04_log_model.ipynb
+            base_parameters:
+              model_name: ${var.model_name}
+              index_name: ${var.catalog}.${var.schema}.docs_idx
+              llm_endpoint: ${var.llm_endpoint}
+              # chain.py as deployed by this bundle (models-from-code artifact)
+              chain_path: ${workspace.file_path}/src/chain.py
+
+        - task_key: create_serving_endpoint
+          depends_on:
+            - task_key: log_model
+          environment_key: rag_py
+          spark_python_task:
+            python_file: ../src/create_endpoint.py
+            parameters:
+              - --model-name
+              - ${var.model_name}
+              - --serving-endpoint-name
+              - ${var.serving_endpoint_name}
+              - --vector-search-endpoint-name
+              - ${var.vector_search_endpoint_name}
+              - --index-name
+              - ${var.catalog}.${var.schema}.docs_idx
+              - --llm-endpoint
+              - ${var.llm_endpoint}

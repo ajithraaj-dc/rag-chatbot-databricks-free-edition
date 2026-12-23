@@ -1,0 +1,43 @@
+bundle:
+  name: rag_chatbot
+
+# Note: on newer Databricks CLI versions (>= 0.298.0 with the direct deployment
+# engine) you may need `engine: direct` for the vector_search_endpoints resource.
+
+include:
+  - resources/*.yml
+
+# Fully parameterized so anyone can deploy into their own catalog/schema.
+# Pass overrides with: databricks bundle deploy --var catalog=... schema=... volume_path=...
+variables:
+  catalog:
+    description: Unity Catalog catalog for all tables, the model, and the vector search index.
+    default: llm
+  schema:
+    description: Schema for all tables, the model, and the vector search index.
+    default: rag
+  volume_path:
+    description: UC Volume path where PDF documents are dropped for ingestion (e.g. /Volumes/catalog/schema/pdf_volume).
+    default: /Volumes/llm/rag/pdf_volume
+  embedding_endpoint:
+    description: Model serving endpoint used for Databricks-managed embeddings.
+    default: databricks-qwen3-embedding-0-6b
+  llm_endpoint:
+    description: Foundation model endpoint used by the chat chain.
+    default: databricks-meta-llama-3-3-70b-instruct
+  vector_search_endpoint_name:
+    description: Vector search endpoint name.
+    default: doc-vector-endpoint
+  model_name:
+    description: Full UC registered model name (catalog.schema.model).
+    default: llm.rag.my_demo_chatbot
+  serving_endpoint_name:
+    description: Model serving endpoint name for the deployed chatbot.
+    default: MY_OWN_CHATBOT
+
+targets:
+  dev:
+    default: true
+    mode: development
+  prod:
+    mode: production
