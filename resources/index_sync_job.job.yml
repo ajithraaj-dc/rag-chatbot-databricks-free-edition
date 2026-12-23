@@ -1,0 +1,28 @@
+# Nightly vector search index sync — same schedule as the showcase setup
+# (22:55:23 Asia/Calcutta). Triggers a refresh of the DELTA_SYNC index from docs_text.
+resources:
+  jobs:
+    doc_index_sync:
+      name: doc-index-sync
+      queue:
+        enabled: true
+      environments:
+        - environment_key: rag_py
+          spec:
+            dependencies:
+              - databricks-vectorsearch
+              - databricks-sdk
+      tasks:
+        - task_key: sync-index
+          environment_key: rag_py
+          spark_python_task:
+            python_file: ../src/sync_index.py
+            parameters:
+              - --endpoint-name
+              - ${var.vector_search_endpoint_name}
+              - --index-name
+              - ${var.catalog}.${var.schema}.docs_idx
+      schedule:
+        quartz_cron_expression: "23 55 22 * * ?"
+        timezone_id: Asia/Calcutta
+        pause_status: UNPAUSED

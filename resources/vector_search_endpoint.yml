@@ -1,0 +1,7 @@
+# Vector search endpoint that hosts the RAG index.
+# Requires `engine: direct` in databricks.yml (set) and CLI v0.298.0+.
+resources:
+  vector_search_endpoints:
+    doc_vector_endpoint:
+      name: ${var.vector_search_endpoint_name}
+      endpoint_type: STANDARD

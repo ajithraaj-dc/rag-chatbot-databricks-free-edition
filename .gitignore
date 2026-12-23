@@ -1,0 +1,10 @@
+# Databricks bundle local state
+.databricks/
+
+# Python
+__pycache__/
+*.pyc
+
+# Secrets - never commit credentials or tokens
+.env
+*.token

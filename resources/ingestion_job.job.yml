@@ -1,0 +1,20 @@
+# Incremental PDF ingestion job — fires automatically whenever a new file
+# arrives in the UC volume (file-arrival trigger), same as the showcase setup.
+resources:
+  jobs:
+    doc_to_text_chunks:
+      name: doc-to-text-chunks
+      queue:
+        enabled: true
+      tasks:
+        - task_key: incremental-docs-text-update
+          notebook_task:
+            notebook_path: ../src/notebooks/02_incremental_pdf_ingestion.ipynb
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              volume_path: ${var.volume_path}
+      trigger:
+        file_arrival:
+          url: ${var.volume_path}
+        pause_status: UNPAUSED
